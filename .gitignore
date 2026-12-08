@@ -1,0 +1,27 @@
+# Environment
+backend/.env
+.env
+
+# Python
+backend/test_kbo.db
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Frontend (future)
+node_modules/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
