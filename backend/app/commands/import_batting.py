@@ -19,6 +19,9 @@ from sqlalchemy.orm import sessionmaker
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.models.batting_stat import BattingStat, SAMSUNG_TEAM_NAME
+from app.models.player import Player  # noqa: F401 — create_all에 players 테이블 등록
+from app.services.homonym_service import has_homonym_config, resolve_batting
+from app.services.player_service import get_or_create_player
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +172,34 @@ def import_csv(path: Path, db_engine: Engine | None = None) -> int:
                 if stat is None:
                     continue
 
+                if has_homonym_config(stat.player_name, stat.team_name):
+                    match = resolve_batting(
+                        stat.player_name,
+                        stat.team_name,
+                        stat.season_year,
+                        stat.avg_rank,
+                    )
+                    if match is None:
+                        logger.warning(
+                            "동명이인 타자 규칙 없음, 스킵: %s %s %s",
+                            stat.season_year,
+                            stat.player_name,
+                            stat.avg_rank,
+                        )
+                        continue
+                    player = get_or_create_player(
+                        session,
+                        stat.player_name,
+                        stat.team_name,
+                        disambiguation_key=match.disambiguation_key,
+                        display_name=match.display_name,
+                    )
+                else:
+                    player = get_or_create_player(
+                        session, stat.player_name, stat.team_name
+                    )
+                stat.player_id = player.id
+
                 existing = session.execute(
                     select(BattingStat).where(
                         BattingStat.season_year == stat.season_year,
@@ -183,6 +214,7 @@ def import_csv(path: Path, db_engine: Engine | None = None) -> int:
                 if existing is None:
                     session.add(stat)
                 else:
+                    existing.player_id = player.id
                     for field in CSV_FIELD_MAP.values():
                         setattr(existing, field, getattr(stat, field))
                 rows_loaded += 1

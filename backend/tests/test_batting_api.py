@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.commands.import_batting import import_csv
 from app.database import Base, get_db
+from app.models.player import Player  # noqa: F401
 from app.main import app
 
 CSV_PATH = Path(__file__).resolve().parents[2] / "data" / "samsung_batting_stats_full_2024_2026.csv"

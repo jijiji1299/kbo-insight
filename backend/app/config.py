@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = "postgresql://postgres:postgres@localhost:5432/kbo_insight"
     data_csv_path: str = "../data/samsung_batting_stats_full_2024_2026.csv"
+    pitching_csv_path: str = "../data/samsung_pitching_stats_2024_2026.csv"
+    player_homonyms_path: str = "../data/player_homonyms.yaml"
 
 
 @lru_cache

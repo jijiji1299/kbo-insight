@@ -1,7 +1,8 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import batting, health
+from app.routers import batting, health, pitching
 
 settings = get_settings()
 
@@ -14,5 +15,16 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
 app.include_router(health.router)
 app.include_router(batting.router)
+app.include_router(pitching.router)

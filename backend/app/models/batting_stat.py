@@ -2,10 +2,15 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import Integer, Numeric, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from typing import TYPE_CHECKING
+
+from sqlalchemy import ForeignKey, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.player import Player
 
 SAMSUNG_TEAM_NAME = "삼성"
 
@@ -27,6 +32,7 @@ class BattingStat(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
     season_year: Mapped[int] = mapped_column(Integer, index=True)
     avg_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     player_name: Mapped[str] = mapped_column(String(64), index=True)
@@ -55,3 +61,5 @@ class BattingStat(Base):
     isop: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
     xr: Mapped[Decimal | None] = mapped_column(Numeric(8, 1), nullable=True)
     gpa: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
+
+    player: Mapped[Player] = relationship("Player", back_populates="batting_stats")
