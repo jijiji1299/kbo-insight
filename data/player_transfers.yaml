@@ -1,0 +1,16 @@
+# 동일 인물이 구단을 옮긴 경우: players 1행, stat은 시즌별 team_name으로 구분.
+- player_name: 최형우
+  disambiguation_key: ""
+  current_team: 삼성
+- player_name: 임기영
+  disambiguation_key: ""
+  current_team: 삼성
+- player_name: 최원준
+  disambiguation_key: ""
+  current_team: KT
+- player_name: 이호연
+  disambiguation_key: ""
+  current_team: 기아
+- player_name: 한승택
+  disambiguation_key: ""
+  current_team: KT

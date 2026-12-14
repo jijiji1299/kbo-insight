@@ -41,15 +41,20 @@ export function fetchPitchingSummary(year: number): Promise<PitchingSummaryRespo
 }
 
 export function fetchPitchingPlayerStats(
-  name: string,
+  playerIdOrLabel: string | number,
   year?: number,
 ): Promise<PitchingStat[]> {
   const suffix = year != null ? `?year=${year}` : "";
-  return getJson(`/api/pitching/players/${enc(name)}/stats${suffix}`);
+  const id = typeof playerIdOrLabel === "number" ? String(playerIdOrLabel) : enc(playerIdOrLabel);
+  return getJson(`/api/pitching/players/${id}/stats${suffix}`);
 }
 
-export function fetchPitchingTrends(name: string): Promise<PitchingTrendsResponse> {
-  return getJson(`/api/pitching/players/${enc(name)}/trends`);
+export function fetchPitchingTrends(
+  playerIdOrLabel: string | number,
+): Promise<PitchingTrendsResponse> {
+  const id =
+    typeof playerIdOrLabel === "number" ? String(playerIdOrLabel) : enc(playerIdOrLabel);
+  return getJson(`/api/pitching/players/${id}/trends`);
 }
 
 export function fetchPitchingLeaderboard(params: {

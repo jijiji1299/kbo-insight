@@ -75,6 +75,66 @@ a:hover {
   font-size: 1.2rem;
 }
 
+.page-title--sub {
+  margin-top: 1.5rem;
+  font-size: 1.05rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.compare-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chart-grid--compare {
+  margin-bottom: 1rem;
+}
+
+.compare-details {
+  margin: 1rem 0;
+}
+
+.compare-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.insight-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.insight-card {
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.92rem;
+}
+
+.insight-callout {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .compare-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -88,6 +148,10 @@ a:hover {
   align-items: center;
   gap: 0.4rem;
   font-size: 0.9rem;
+}
+
+.power-scatter-toolbar__search input {
+  min-width: 10rem;
 }
 
 select,
@@ -171,6 +235,39 @@ th {
   top: 0;
 }
 
+/* 브라우저 기본 title 대신 즉시 표시 (StatAbbr) */
+.stat-abbr[data-tip] {
+  position: relative;
+}
+
+.stat-abbr[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(26, 35, 50, 0.12);
+  white-space: nowrap;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stat-abbr[data-tip]:hover::after,
+.stat-abbr[data-tip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
 tbody tr:hover {
   background: #f8fbff;
 }
@@ -191,6 +288,28 @@ tbody tr:hover {
   border-radius: 10px;
   padding: 1rem;
   margin: 1rem 0;
+}
+
+.chart-box--compact {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.chart-box--compact .chart-box__title {
+  font-size: 0.9rem;
+}
+
+.chart-grid--triple {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+@media (max-width: 900px) {
+  .chart-grid--triple {
+    grid-template-columns: 1fr;
+  }
 }
 
 .chart-box__title {
@@ -229,12 +348,79 @@ tbody tr:hover {
   font-size: 0.85rem;
 }
 
+.compare-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.compare-subnav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.compare-subnav a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.power-scatter-table-toggle {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.power-scatter-table-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
 .compare-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 520px;
+  max-width: 36rem;
   margin-bottom: 1.25rem;
+}
+
+.compare-form label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.compare-form input[type="text"] {
+  width: 100%;
+  min-width: 20rem;
+  box-sizing: border-box;
+}
+
+.homonym-picker__message {
+  margin: 0 0 0.5rem;
+}
+
+.homonym-picker__query {
+  margin: 0 0 0.75rem;
+}
+
+.homonym-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.homonym-picker__choice {
+  width: 100%;
+  text-align: left;
 }
 
 .compare-charts-section {
@@ -258,6 +444,10 @@ tbody tr:hover {
 
 .chart-grid--dense {
   grid-template-columns: repeat(2, 1fr);
+}
+
+.chart-grid__full-span {
+  grid-column: 1 / -1;
 }
 
 @media (min-width: 1100px) {
@@ -303,9 +493,15 @@ tbody tr:hover {
   font-weight: 600;
 }
 
+.compare-small-multiples__scroll {
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
 .compare-small-multiples__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1rem;
 }
 
@@ -324,7 +520,7 @@ tbody tr:hover {
 
 .compare-small-multiples__row {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: minmax(88px, 1.2fr) 1fr auto;
   gap: 0.35rem;
   align-items: center;
   margin-bottom: 0.35rem;

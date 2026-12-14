@@ -17,6 +17,7 @@ interface CompareSideBySideBarsProps<T> {
   players: [T, T];
   names: [string, string];
   metrics: CompareMetricDef<T>[];
+  colors?: [string, string];
 }
 
 export function CompareSideBySideBars<T>({
@@ -25,7 +26,9 @@ export function CompareSideBySideBars<T>({
   players,
   names,
   metrics,
+  colors,
 }: CompareSideBySideBarsProps<T>) {
+  const [colorA, colorB] = colors ?? [CHART_COLORS.primary, CHART_COLORS.secondary];
   const data = metrics.map((m) => ({
     metric: m.label,
     [names[0]]: m.getValue(players[0]) ?? 0,
@@ -51,8 +54,8 @@ export function CompareSideBySideBars<T>({
             }}
           />
           <Legend />
-          <Bar dataKey={names[0]} name={names[0]} fill={CHART_COLORS.primary} radius={4} />
-          <Bar dataKey={names[1]} name={names[1]} fill={CHART_COLORS.secondary} radius={4} />
+          <Bar dataKey={names[0]} name={names[0]} fill={colorA} radius={4} />
+          <Bar dataKey={names[1]} name={names[1]} fill={colorB} radius={4} />
         </BarChart>
       </ResponsiveContainer>
     </div>

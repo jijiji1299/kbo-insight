@@ -72,9 +72,9 @@ export function CompareBubbleChart({
   players,
 }: CompareBubbleChartProps) {
   const byPlayer = players.map((p) => ({
-  slice: p,
-  data: points.filter((pt) => pt.name === p.name),
-}));
+    slice: p,
+    data: points.filter((pt) => pt.color === p.color),
+  }));
 
   return (
     <div className="chart-box">

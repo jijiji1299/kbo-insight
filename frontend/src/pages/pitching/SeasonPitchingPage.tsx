@@ -5,11 +5,13 @@ import {
   fetchPitchingSummary,
 } from "@/api/pitching";
 import { PitchingStatsTable } from "@/components/PitchingStatsTable";
+import { PlayerSearch } from "@/components/PlayerSearch";
 import { SeasonSelect } from "@/components/SeasonSelect";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import type { PitchingSortField } from "@/types/pitching";
 import { fmtRate } from "@/utils/format";
+import { pitchingAbbrWithName } from "@/utils/pitchingGlossary";
 
 const LOWER_BETTER = new Set<PitchingSortField>(["era_rank", "era", "whip"]);
 
@@ -61,6 +63,11 @@ export function SeasonPitchingPage() {
   return (
     <>
       <h2 className="page-title">시즌 투수 기록</h2>
+      <p className="muted">
+        시즌별 투수 기록 목록입니다. {pitchingAbbrWithName("IP")} 필터와 헤더 정렬로 순위를
+        바꿀 수 있습니다.
+      </p>
+      <PlayerSearch playersBasePath="/pitching/players" />
       <div className="toolbar">
         <SeasonSelect seasons={seasons} value={activeYear} onChange={(y) => { setYear(y); setPage(0); }} />
         <label>

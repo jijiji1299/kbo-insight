@@ -4,9 +4,13 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: "node",
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@glossary": path.resolve(__dirname, "../data/stat_glossary.json"),
     },
   },
   server: {

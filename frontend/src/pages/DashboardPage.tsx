@@ -10,6 +10,9 @@ import { SeasonSelect } from "@/components/SeasonSelect";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { toNum } from "@/utils/format";
+import { pitchingPlayerPath, playerLabel } from "@/utils/playerDisplay";
+import { battingAbbrWithName } from "@/utils/battingGlossary";
+import { pitchingAbbrWithName } from "@/utils/pitchingGlossary";
 
 export function DashboardPage() {
   const seasonsState = useAsyncData(fetchSeasons, []);
@@ -49,16 +52,17 @@ export function DashboardPage() {
   const scatterPoints =
     scatterData.data?.items
       .map((p) => ({
-        name: p.player_name,
+        name: playerLabel(p),
         x: toNum(p.whip) ?? NaN,
         y: toNum(p.era) ?? NaN,
-        playerPath: `/pitching/players/${encodeURIComponent(p.player_name)}`,
+        playerPath: pitchingPlayerPath(p),
       }))
       .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)) ?? [];
 
   return (
     <>
       <h2 className="page-title">대시보드</h2>
+      <p className="muted">선택 시즌 요약과 팀·투수 분포를 빠르게 봅니다.</p>
       <div className="toolbar">
         <SeasonSelect seasons={seasons} value={activeYear} onChange={setYear} />
       </div>
@@ -67,13 +71,15 @@ export function DashboardPage() {
         {hrBoard.data && (
           <HorizontalBarChart
             title={`${activeYear} 타자 홈런 Top 5`}
-            items={hrBoard.data.items.map((p) => ({ name: p.player_name, value: p.hr }))}
+            hint={`${battingAbbrWithName("HR")} — AB 100 이상 선수 중 상위 5명입니다.`}
+            items={hrBoard.data.items.map((p) => ({ name: playerLabel(p), value: p.hr }))}
           />
         )}
         {soBoard.data && (
           <HorizontalBarChart
             title={`${activeYear} 투수 탈삼진 Top 5`}
-            items={soBoard.data.items.map((p) => ({ name: p.player_name, value: p.so }))}
+            hint={`${pitchingAbbrWithName("SO")} — ${pitchingAbbrWithName("IP")} 20 이상 선수 중 상위 5명입니다.`}
+            items={soBoard.data.items.map((p) => ({ name: playerLabel(p), value: p.so }))}
           />
         )}
       </div>
@@ -81,6 +87,7 @@ export function DashboardPage() {
       {teamTrends.data && (
         <MetricLineChart
           title="팀 추이 (2024–2026)"
+          hint={`팀 ${battingAbbrWithName("AVG")}, 팀 ${battingAbbrWithName("HR")} 합, 팀 ${pitchingAbbrWithName("ERA")} — 시즌별 팀 전력 추이입니다. 스케일이 달라 툴팁에서 확인하세요.`}
           data={teamTrends.data}
           series={[
             { key: "teamAvg", name: "팀 타율", color: "#0747a6" },
@@ -94,6 +101,7 @@ export function DashboardPage() {
       {scatterPoints.length > 0 && (
         <ScatterChart
           title={`${activeYear} 투수 WHIP vs ERA (IP≥20)`}
+          hint={`가로축 ${pitchingAbbrWithName("WHIP")}, 세로축 ${pitchingAbbrWithName("ERA")} — IP 20 이상 투수 분포입니다. 점을 클릭하면 상세로 이동합니다.`}
           xLabel="WHIP"
           yLabel="ERA"
           points={scatterPoints}

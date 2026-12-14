@@ -4,7 +4,9 @@ export interface BattingStat {
   id: number;
   season_year: number;
   avg_rank: number | null;
+  player_id: number;
   player_name: string;
+  display_name?: string | null;
   team_name: string;
   avg: Numeric;
   games: number;
@@ -56,6 +58,7 @@ export interface LeaderboardResponse {
 
 export interface BattingSummaryResponse {
   season_year: number;
+  team_name?: string;
   player_count: number;
   team_ab: number;
   team_hits: number;
@@ -65,6 +68,7 @@ export interface BattingSummaryResponse {
   team_go: number;
   team_ao: number;
   team_avg: Numeric;
+  team_slg?: Numeric;
   team_xr: Numeric;
 }
 
@@ -83,7 +87,9 @@ export interface TrendPoint {
 }
 
 export interface PlayerTrendsResponse {
+  player_id: number;
   player_name: string;
+  display_name?: string | null;
   trends: TrendPoint[];
 }
 

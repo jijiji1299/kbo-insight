@@ -38,14 +38,14 @@ def db_session() -> Session:
 
 def test_player_count_and_roles(db_session: Session) -> None:
     total = db_session.execute(select(func.count()).select_from(Player)).scalar_one()
-    assert total == 92
+    assert total == 93
 
     two_way = db_session.execute(
         select(func.count())
         .select_from(Player)
         .where(Player.primary_role == PRIMARY_ROLE_TWO_WAY)
     ).scalar_one()
-    assert two_way == 13
+    assert two_way == 0
 
 
 def test_all_stats_linked_to_player(db_session: Session) -> None:

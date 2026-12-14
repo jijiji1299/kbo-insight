@@ -1,0 +1,13 @@
+# 정규 포지션: 부수 타·투 기록은 stat에 남기되 primary_role·two_way 판정에서 제외.
+- player_name: 김기훈
+  team_name: 기아
+  primary_role: pitcher
+  batting_ignore_if_pa_lte: 1
+- player_name: 박정우
+  team_name: 기아
+  primary_role: batter
+  pitching_ignore_if_ip_lte: 1.0
+- player_name: 강백호
+  team_name: KT
+  primary_role: batter
+  pitching_ignore_if_ip_lte: 1.0

@@ -52,17 +52,21 @@ export function searchPlayers(
 }
 
 export function fetchPlayerStats(
-  playerName: string,
+  playerIdOrLabel: string | number,
   year?: number,
 ): Promise<BattingStat[]> {
   const suffix = year != null ? `?year=${year}` : "";
-  return getJson(`/api/batting/players/${enc(playerName)}/stats${suffix}`);
+  const id =
+    typeof playerIdOrLabel === "number" ? String(playerIdOrLabel) : enc(playerIdOrLabel);
+  return getJson(`/api/batting/players/${id}/stats${suffix}`);
 }
 
 export function fetchPlayerTrends(
-  playerName: string,
+  playerIdOrLabel: string | number,
 ): Promise<PlayerTrendsResponse> {
-  return getJson(`/api/batting/players/${enc(playerName)}/trends`);
+  const id =
+    typeof playerIdOrLabel === "number" ? String(playerIdOrLabel) : enc(playerIdOrLabel);
+  return getJson(`/api/batting/players/${id}/trends`);
 }
 
 export function fetchLeaderboard(params: {
@@ -87,4 +91,30 @@ export function fetchCompare(
     players: players.join(","),
   });
   return getJson(`/api/batting/compare?${q}`);
+}
+
+export interface PowerScatterResponse {
+  season_year: number;
+  team_filter: string;
+  opponent_team: string | null;
+  min_pa_preset: string;
+  qualified_pa_by_team: Record<string, number>;
+  items: BattingStat[];
+}
+
+export function fetchPowerScatter(params: {
+  year: number;
+  team?: "all" | string;
+  opponent?: string;
+  min_pa_preset?: "100" | "200" | "qualified";
+  q?: string;
+  per_team_limit?: number;
+}): Promise<PowerScatterResponse> {
+  const q = new URLSearchParams({ year: String(params.year) });
+  if (params.team) q.set("team", params.team);
+  if (params.team === "all" && params.opponent) q.set("opponent", params.opponent);
+  if (params.min_pa_preset) q.set("min_pa_preset", params.min_pa_preset);
+  if (params.q) q.set("q", params.q);
+  if (params.per_team_limit != null) q.set("per_team_limit", String(params.per_team_limit));
+  return getJson(`/api/batting/power-scatter?${q}`);
 }

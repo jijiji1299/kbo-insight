@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.commands.import_pitching import import_csv
 from app.database import Base, get_db
 from app.models.player import Player  # noqa: F401
+from app.services.player_service import refresh_primary_roles
 from app.main import app
 from app.models.pitching_stat import PitchingStat
 
@@ -26,6 +27,9 @@ def client() -> Generator[TestClient, None, None]:
     Base.metadata.create_all(bind=engine)
     import_csv(CSV_PATH, db_engine=engine)
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    with TestingSession() as session:
+        refresh_primary_roles(session)
+        session.commit()
 
     def override_get_db() -> Generator[Session, None, None]:
         db = TestingSession()

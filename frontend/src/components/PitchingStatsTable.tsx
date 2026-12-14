@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
+import { pitchingPlayerPath, playerLabel } from "@/utils/playerDisplay";
 import type { PitchingStat, PitchingSortField } from "@/types/pitching";
+import { StatAbbr } from "@/components/StatAbbr";
 import { fmtRate } from "@/utils/format";
 
 interface PitchingStatsTableProps {
@@ -9,7 +11,7 @@ interface PitchingStatsTableProps {
   onSort: (field: PitchingSortField) => void;
 }
 
-const HEADERS: { field: PitchingSortField; label: string }[] = [
+const SORT_HEADERS: { field: PitchingSortField; label: string }[] = [
   { field: "era_rank", label: "순위" },
   { field: "era", label: "ERA" },
   { field: "ip", label: "IP" },
@@ -35,7 +37,18 @@ export function PitchingStatsTable({
       <table>
         <thead>
           <tr>
-            {HEADERS.map(({ field, label }) => (
+            <th>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => onSort("era_rank")}
+                style={{ padding: "0.15rem 0.35rem", fontSize: "0.85rem" }}
+              >
+                순위{indicator(sortBy === "era_rank", order)}
+              </button>
+            </th>
+            <th>선수</th>
+            {SORT_HEADERS.filter((h) => h.field !== "era_rank").map(({ field, label }) => (
               <th key={field}>
                 <button
                   type="button"
@@ -43,21 +56,29 @@ export function PitchingStatsTable({
                   onClick={() => onSort(field)}
                   style={{ padding: "0.15rem 0.35rem", fontSize: "0.85rem" }}
                 >
-                  {label}
+                  <StatAbbr abbr={label} context="pitching" />
                   {indicator(sortBy === field, order)}
                 </button>
               </th>
             ))}
-            <th>G</th>
-            <th>HLD</th>
-            <th>K/9</th>
-            <th>선수</th>
+            <th>
+              <StatAbbr abbr="G" context="pitching" />
+            </th>
+            <th>
+              <StatAbbr abbr="HLD" context="pitching" />
+            </th>
+            <th>
+              <StatAbbr abbr="K/9" context="pitching" />
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((row) => (
             <tr key={row.id}>
               <td>{row.era_rank ?? "-"}</td>
+              <td>
+                <Link to={pitchingPlayerPath(row)}>{playerLabel(row)}</Link>
+              </td>
               <td>{fmtRate(row.era, 2)}</td>
               <td>{fmtRate(row.ip, 1)}</td>
               <td>{row.so}</td>
@@ -67,11 +88,6 @@ export function PitchingStatsTable({
               <td>{row.games}</td>
               <td>{row.holds}</td>
               <td>{fmtRate(row.k9, 2)}</td>
-              <td>
-                <Link to={`/pitching/players/${encodeURIComponent(row.player_name)}`}>
-                  {row.player_name}
-                </Link>
-              </td>
             </tr>
           ))}
         </tbody>

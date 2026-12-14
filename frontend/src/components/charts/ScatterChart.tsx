@@ -19,6 +19,7 @@ export interface ScatterPoint {
 
 interface ScatterChartProps {
   title: string;
+  hint?: string;
   xLabel: string;
   yLabel: string;
   points: ScatterPoint[];
@@ -43,15 +44,13 @@ function CustomTooltip({
   );
 }
 
-export function ScatterChart({ title, xLabel, yLabel, points }: ScatterChartProps) {
+export function ScatterChart({ title, hint, xLabel, yLabel, points }: ScatterChartProps) {
   const data = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
 
   return (
     <div className="chart-box">
       <h3 className="chart-box__title">{title}</h3>
-      <p className="chart-box__hint">
-        {xLabel} vs {yLabel} (점 클릭 시 투수 상세)
-      </p>
+      {hint && <p className="chart-box__hint">{hint}</p>}
       <ResponsiveContainer width="100%" height={320}>
         <RechartsScatter margin={{ bottom: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />

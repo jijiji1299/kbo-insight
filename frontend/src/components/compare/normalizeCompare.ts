@@ -1,4 +1,5 @@
 import type { CompareMetricDef } from "./compareMetrics";
+import { playerLabel, type PlayerLabelRow } from "@/utils/playerDisplay";
 
 export interface PlayerSlice {
   name: string;
@@ -38,13 +39,13 @@ function normScore(
   return Math.round(Math.max(0, Math.min(100, score * 100)));
 }
 
-export function normalizeAmongPlayers<T extends { player_name: string }>(
+export function normalizeAmongPlayers<T extends PlayerLabelRow>(
   players: T[],
   metrics: CompareMetricDef<T>[],
   colors: readonly string[],
 ): NormalizedCompareData {
   const playerSlices: PlayerSlice[] = players.map((p, i) => ({
-    name: p.player_name,
+    name: playerLabel(p),
     color: colors[i % colors.length] ?? colors[0],
   }));
 
@@ -60,19 +61,20 @@ export function normalizeAmongPlayers<T extends { player_name: string }>(
     const row: Record<string, string | number> = { metric: m.label, metricKey: m.key };
 
     players.forEach((p) => {
+      const label = playerLabel(p);
       const raw = m.getValue(p);
       const norm =
         raw != null && Number.isFinite(raw) ? normScore(raw, min, max, m.higherIsBetter) : null;
       cells.push({
-        playerName: p.player_name,
+        playerName: label,
         metricKey: m.key,
         metricLabel: m.label,
         raw,
         norm,
         formatted: m.format(raw),
       });
-      row[p.player_name] = norm ?? 0;
-      row[`${p.player_name}__raw`] = raw ?? "";
+      row[label] = norm ?? 0;
+      row[`${label}__raw`] = raw ?? "";
     });
 
     metricRows.push(row);
@@ -81,20 +83,22 @@ export function normalizeAmongPlayers<T extends { player_name: string }>(
   const radarRows = metrics.map((m) => {
     const row: Record<string, string | number> = { metric: m.label };
     players.forEach((p) => {
+      const label = playerLabel(p);
       const cell = cells.find(
-        (c) => c.playerName === p.player_name && c.metricKey === m.key,
+        (c) => c.playerName === label && c.metricKey === m.key,
       );
-      row[p.player_name] = cell?.norm ?? 0;
+      row[label] = cell?.norm ?? 0;
     });
     return row;
   });
 
   const parallelSeries = players.map((p, pi) => ({
-    name: p.player_name,
+    name: playerLabel(p),
     color: playerSlices[pi].color,
     values: metrics.map((m) => {
+      const label = playerLabel(p);
       const cell = cells.find(
-        (c) => c.playerName === p.player_name && c.metricKey === m.key,
+        (c) => c.playerName === label && c.metricKey === m.key,
       );
       return cell?.norm ?? null;
     }),

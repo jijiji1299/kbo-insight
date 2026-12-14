@@ -66,7 +66,7 @@ export function CompareMetricScatter({
   const data = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   const byPlayer = players.map((pl) => ({
     slice: pl,
-    data: data.filter((pt) => pt.name === pl.name),
+    data: data.filter((pt) => pt.color === pl.color),
   }));
 
   return (

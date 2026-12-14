@@ -7,6 +7,18 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import type { PitchingLeaderboardMetric, PitchingStat } from "@/types/pitching";
 import { fmtRate, toNum } from "@/utils/format";
+import { StatAbbr } from "@/components/StatAbbr";
+import { pitchingPlayerPath, playerLabel } from "@/utils/playerDisplay";
+import { pitchingAbbrWithName } from "@/utils/pitchingGlossary";
+
+const METRIC_ABBR: Partial<Record<PitchingLeaderboardMetric, string>> = {
+  era: "ERA",
+  whip: "WHIP",
+  so: "SO",
+  saves: "SV",
+  holds: "HLD",
+  k9: "K/9",
+};
 
 const METRICS: { value: PitchingLeaderboardMetric; label: string }[] = [
   { value: "era", label: "ERA" },
@@ -55,7 +67,7 @@ export function PitchingLeaderboardPage() {
 
   const chartItems =
     boardState.data?.items.map((p) => ({
-      name: p.player_name,
+      name: playerLabel(p),
       value: metricValue(metric, p),
     })) ?? [];
 
@@ -64,6 +76,9 @@ export function PitchingLeaderboardPage() {
   return (
     <>
       <h2 className="page-title">투수 리더보드</h2>
+      <p className="muted">
+        시즌·지표·{pitchingAbbrWithName("IP")} 조건으로 투수 순위를 봅니다.
+      </p>
       <div className="toolbar">
         <SeasonSelect seasons={seasons} value={activeYear} onChange={setYear} />
         <label>
@@ -92,6 +107,11 @@ export function PitchingLeaderboardPage() {
       {chartItems.length > 0 && (
         <HorizontalBarChart
           title={`${activeYear} ${METRICS.find((m) => m.value === metric)?.label} Top ${limit}`}
+          hint={
+            METRIC_ABBR[metric]
+              ? `${pitchingAbbrWithName(METRIC_ABBR[metric])} — 설정한 최소 IP를 넘은 선수 중 상위 ${limit}명입니다.`
+              : undefined
+          }
           items={chartItems}
           lowerIsBetter={lowerBetter}
         />
@@ -104,10 +124,18 @@ export function PitchingLeaderboardPage() {
               <tr>
                 <th>#</th>
                 <th>선수</th>
-                <th>ERA</th>
-                <th>IP</th>
-                <th>SO</th>
-                <th>WHIP</th>
+                <th>
+                  <StatAbbr abbr="ERA" context="pitching" />
+                </th>
+                <th>
+                  <StatAbbr abbr="IP" context="pitching" />
+                </th>
+                <th>
+                  <StatAbbr abbr="SO" context="pitching" />
+                </th>
+                <th>
+                  <StatAbbr abbr="WHIP" context="pitching" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -115,7 +143,7 @@ export function PitchingLeaderboardPage() {
                 <tr key={row.id}>
                   <td>{i + 1}</td>
                   <td>
-                    <Link to={`/pitching/players/${encodeURIComponent(row.player_name)}`}>{row.player_name}</Link>
+                    <Link to={pitchingPlayerPath(row)}>{playerLabel(row)}</Link>
                   </td>
                   <td>{fmtRate(row.era, 2)}</td>
                   <td>{fmtRate(row.ip, 1)}</td>

@@ -12,13 +12,15 @@ import {
 
 interface DualAxisTrendChartProps {
   title: string;
+  hint?: string;
   data: { year: number; IP: number | null; ERA: number | null }[];
 }
 
-export function DualAxisTrendChart({ title, data }: DualAxisTrendChartProps) {
+export function DualAxisTrendChart({ title, hint, data }: DualAxisTrendChartProps) {
   return (
     <div className="chart-box">
       <h3 className="chart-box__title">{title}</h3>
+      {hint && <p className="chart-box__hint">{hint}</p>}
       <ResponsiveContainer width="100%" height={280}>
         <ComposedChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />

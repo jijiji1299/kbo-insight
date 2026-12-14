@@ -8,6 +8,7 @@ from sqlalchemy import ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.stat_glossary import stat_comment
 
 if TYPE_CHECKING:
     from app.models.player import Player
@@ -38,31 +39,89 @@ class PitchingStat(Base):
     player_name: Mapped[str] = mapped_column(String(64), index=True)
     team_name: Mapped[str] = mapped_column(String(32))
 
-    era: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
-    games: Mapped[int] = mapped_column(Integer, default=0)
-    wins: Mapped[int] = mapped_column(Integer, default=0)
-    losses: Mapped[int] = mapped_column(Integer, default=0)
-    saves: Mapped[int] = mapped_column(Integer, default=0)
-    holds: Mapped[int] = mapped_column(Integer, default=0)
-    wpct: Mapped[Decimal | None] = mapped_column(Numeric(5, 3), nullable=True)
-    ip: Mapped[Decimal | None] = mapped_column(Numeric(8, 3), nullable=True)
-    hits_allowed: Mapped[int] = mapped_column(Integer, default=0)
-    hr_allowed: Mapped[int] = mapped_column(Integer, default=0)
-    bb: Mapped[int] = mapped_column(Integer, default=0)
-    hbp: Mapped[int] = mapped_column(Integer, default=0)
-    so: Mapped[int] = mapped_column(Integer, default=0)
-    runs_allowed: Mapped[int] = mapped_column(Integer, default=0)
-    er: Mapped[int] = mapped_column(Integer, default=0)
-    whip: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
-    gs: Mapped[int] = mapped_column(Integer, default=0)
-    wgs: Mapped[int] = mapped_column(Integer, default=0)
-    wgr: Mapped[int] = mapped_column(Integer, default=0)
-    gf: Mapped[int] = mapped_column(Integer, default=0)
-    svo: Mapped[int] = mapped_column(Integer, default=0)
-    ts: Mapped[int] = mapped_column(Integer, default=0)
-    gdp: Mapped[int] = mapped_column(Integer, default=0)
-    go: Mapped[int] = mapped_column(Integer, default=0)
-    ao: Mapped[int] = mapped_column(Integer, default=0)
-    go_ao: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    era: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True, comment=stat_comment("pitching_stats", "era")
+    )
+    games: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "games")
+    )
+    wins: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "wins")
+    )
+    losses: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "losses")
+    )
+    saves: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "saves")
+    )
+    holds: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "holds")
+    )
+    wpct: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 3),
+        nullable=True,
+        comment=stat_comment("pitching_stats", "wpct"),
+    )
+    ip: Mapped[Decimal | None] = mapped_column(
+        Numeric(8, 3), nullable=True, comment=stat_comment("pitching_stats", "ip")
+    )
+    hits_allowed: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "hits_allowed")
+    )
+    hr_allowed: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "hr_allowed")
+    )
+    bb: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "bb")
+    )
+    hbp: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "hbp")
+    )
+    so: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "so")
+    )
+    runs_allowed: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "runs_allowed")
+    )
+    er: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "er")
+    )
+    whip: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2),
+        nullable=True,
+        comment=stat_comment("pitching_stats", "whip"),
+    )
+    gs: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "gs")
+    )
+    wgs: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "wgs")
+    )
+    wgr: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "wgr")
+    )
+    gf: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "gf")
+    )
+    svo: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "svo")
+    )
+    ts: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "ts")
+    )
+    gdp: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "gdp")
+    )
+    go: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "go")
+    )
+    ao: Mapped[int] = mapped_column(
+        Integer, default=0, comment=stat_comment("pitching_stats", "ao")
+    )
+    go_ao: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2),
+        nullable=True,
+        comment=stat_comment("pitching_stats", "go_ao"),
+    )
 
     player: Mapped[Player] = relationship("Player", back_populates="pitching_stats")

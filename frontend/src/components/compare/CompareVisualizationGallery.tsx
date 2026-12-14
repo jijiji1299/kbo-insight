@@ -8,7 +8,6 @@ import { CompareHeatmap } from "@/components/charts/compare/CompareHeatmap";
 import { CompareMetricScatter } from "@/components/charts/compare/CompareMetricScatter";
 import { CompareProfileLineChart } from "@/components/charts/compare/CompareProfileLineChart";
 import { CompareRadarChart } from "@/components/charts/compare/CompareRadarChart";
-import { CompareRadialBarChart } from "@/components/charts/compare/CompareRadialBarChart";
 import { CompareSideBySideBars } from "@/components/charts/compare/CompareSideBySideBars";
 import { CompareSmallMultiplesBars } from "@/components/charts/compare/CompareSmallMultiplesBars";
 import { ParallelCoordinatesChart } from "@/components/charts/compare/ParallelCoordinatesChart";
@@ -19,19 +18,21 @@ import {
   dumbbellRows,
   normalizeAmongPlayers,
 } from "@/components/compare/normalizeCompare";
+import { playerLabel, type PlayerLabelRow } from "@/utils/playerDisplay";
+
 const NORM_HINT =
-  "비교 선수 집단 내 min-max 정규화(0~100). 낮을수록 좋은 지표(ERA 등)는 값이 낮을수록 100에 가깝습니다.";
+  "비교에 포함된 선수들 기준 지표별 min–max 정규화(0–100). ERA·WHIP 등은 낮을수록 100에 가깝게 표시합니다. 툴팁·셀 숫자는 원시 기록입니다.";
 
 export type CompareGalleryMode = "batting" | "pitching";
 
-interface CompareVisualizationGalleryProps<T extends { player_name: string }> {
+interface CompareVisualizationGalleryProps<T extends PlayerLabelRow> {
   players: T[];
   metrics: CompareMetricDef<T>[];
-  playerPath: (name: string) => string;
+  playerPath: (row: T) => string;
   mode: CompareGalleryMode;
 }
 
-export function CompareVisualizationGallery<T extends { player_name: string }>({
+export function CompareVisualizationGallery<T extends PlayerLabelRow>({
   players,
   metrics,
   playerPath,
@@ -44,7 +45,7 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
 
   const isTwo = players.length === 2;
   const metricLabels = norm.metrics.map((m) => m.label);
-  const playerNames = players.map((p) => p.player_name);
+  const playerNames = players.map((p) => playerLabel(p));
 
   const butterflyData =
     isTwo && players.length === 2 ? butterflyRows(players as [T, T], metrics) : [];
@@ -52,10 +53,7 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
   const dumbbellData =
     isTwo && players.length === 2 ? dumbbellRows(players as [T, T], metrics) : [];
 
-  const scatterKeys =
-    mode === "batting"
-      ? { x: "gpa", y: "isop", xLabel: "GPA", yLabel: "ISOP" }
-      : { x: "k9", y: "whip", xLabel: "K/9", yLabel: "WHIP" };
+  const scatterKeys = { x: "k9", y: "whip", xLabel: "K/9", yLabel: "WHIP" } as const;
 
   const bubbleKeys =
     mode === "batting"
@@ -63,6 +61,7 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
       : { x: "ip", y: "so", z: "era", xLabel: "IP", yLabel: "SO", zLabel: "ERA" };
 
   const scatterPoints = useMemo(() => {
+    if (mode !== "pitching") return [];
     const mx = metrics.find((m) => m.key === scatterKeys.x);
     const my = metrics.find((m) => m.key === scatterKeys.y);
     if (!mx || !my) return [];
@@ -71,15 +70,15 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
         const x = mx.getValue(p);
         const y = my.getValue(p);
         return {
-          name: p.player_name,
+          name: playerLabel(p),
           x: x ?? NaN,
           y: y ?? NaN,
-          playerPath: playerPath(p.player_name),
+          playerPath: playerPath(p),
           color: COMPARE_PLAYER_COLORS[i % COMPARE_PLAYER_COLORS.length],
         };
       })
       .filter((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y));
-  }, [players, metrics, playerPath, scatterKeys.x, scatterKeys.y]);
+  }, [players, metrics, playerPath, mode, scatterKeys.x, scatterKeys.y]);
 
   const bubblePoints = useMemo(() => {
     const mx = metrics.find((m) => m.key === bubbleKeys.x);
@@ -92,11 +91,11 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
         const y = my.getValue(p);
         const z = mz.getValue(p);
         return {
-          name: p.player_name,
+          name: playerLabel(p),
           x: x ?? NaN,
           y: y ?? NaN,
           z: z ?? NaN,
-          playerPath: playerPath(p.player_name),
+          playerPath: playerPath(p),
           color: COMPARE_PLAYER_COLORS[i % COMPARE_PLAYER_COLORS.length],
         };
       })
@@ -109,7 +108,7 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
     <section className="compare-charts-section">
       <h3 className="compare-charts-section__title">비교 차트</h3>
       <p className="chart-box__hint compare-charts-section__lead">
-        평가용으로 차트 유형을 모두 표시합니다. 마음에 들지 않는 항목은 이후 코드에서 제거할 수 있습니다.
+        선수별 기록을 여러 형태로 비교합니다. 각 차트 설명을 참고하고, 값은 툴팁·표에서 확인하세요.
       </p>
 
       <div className="chart-grid chart-grid--dense">
@@ -146,28 +145,24 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
         />
         <CompareClevelandDotChart
           title="클리블랜드 도트 플롯"
-          hint="지표별 원시 스케일. 같은 줄에서 점 위치로 비교합니다."
+          hint="지표별 원시 기록입니다. 같은 줄에서 점 위치로 비교합니다."
           players={players}
           metrics={metrics}
           slices={norm.players}
         />
-        <CompareMetricScatter
-          title={`산점도: ${scatterKeys.xLabel} vs ${scatterKeys.yLabel}`}
-          hint="원시 값. 점 위치로 2차원 비교."
-          xLabel={scatterKeys.xLabel}
-          yLabel={scatterKeys.yLabel}
-          points={scatterPoints}
-          players={norm.players}
-        />
-        <CompareRadialBarChart
-          title="방사형 막대"
-          hint={NORM_HINT}
-          players={norm.players}
-          cells={norm.cells}
-        />
+        {mode === "pitching" && (
+          <CompareMetricScatter
+            title={`산점도: ${scatterKeys.xLabel} vs ${scatterKeys.yLabel}`}
+            hint="원시 기록 산점도입니다. 점 위치로 두 지표를 함께 봅니다."
+            xLabel={scatterKeys.xLabel}
+            yLabel={scatterKeys.yLabel}
+            points={scatterPoints}
+            players={norm.players}
+          />
+        )}
         <CompareBubbleChart
           title={`버블: ${bubbleKeys.xLabel}·${bubbleKeys.yLabel}·${bubbleKeys.zLabel}(크기)`}
-          hint="원시 값. 버블 크기는 세 번째 지표."
+          hint="원시 기록입니다. 버블 크기는 세 번째 지표입니다."
           xLabel={bubbleKeys.xLabel}
           yLabel={bubbleKeys.yLabel}
           zLabel={bubbleKeys.zLabel}
@@ -176,7 +171,7 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
         />
         <CompareSmallMultiplesBars
           title="스몰 멀티플 (지표별 막대)"
-          hint="각 패널 내 막대 길이는 해당 지표 최댓값 대비 비율(원시)."
+          hint="지표별 막대 길이는 해당 지표 최댓값 대비 비율(원시 기록)입니다."
           players={players}
           metrics={metrics}
           slices={norm.players}
@@ -189,23 +184,23 @@ export function CompareVisualizationGallery<T extends { player_name: string }>({
           <div className="chart-grid">
             <ButterflyChart
               title="버터플라이 차트"
-              hint="좌·우 막대는 각 선수의 원시 기록 크기(좌측은 음수 축으로 대칭)."
-              nameA={players[0].player_name}
-              nameB={players[1].player_name}
+              hint="좌·우 막대는 각 선수의 원시 기록입니다(좌측은 대칭 축)."
+              nameA={playerLabel(players[0])}
+              nameB={playerLabel(players[1])}
               data={butterflyData}
             />
             <CompareDumbbellChart
               title="덤벨 차트"
-              hint="지표별로 두 선수를 같은 스케일(해당 지표 min-max)에 매핑한 0~100 위치."
-              nameA={players[0].player_name}
-              nameB={players[1].player_name}
+              hint="지표별 min–max를 0–100으로 맞춘 뒤 두 선수의 위치를 비교합니다."
+              nameA={playerLabel(players[0])}
+              nameB={playerLabel(players[1])}
               data={dumbbellData}
             />
             <CompareSideBySideBars
               title="나란한 가로 막대"
-              hint="원시 기록 그대로 비교."
+              hint="지표별 원시 기록을 나란히 비교합니다."
               players={players as [T, T]}
-              names={[players[0].player_name, players[1].player_name]}
+              names={[playerLabel(players[0]), playerLabel(players[1])]}
               metrics={metrics}
             />
           </div>

@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
+import { battingPlayerPath, playerLabel } from "@/utils/playerDisplay";
 import type { BattingStat, SortByField } from "@/types/batting";
+import { StatAbbr } from "@/components/StatAbbr";
 import { fmtAvg, fmtRate } from "@/utils/format";
 
 interface StatsTableProps {
@@ -56,19 +58,31 @@ export function StatsTable({
                   onClick={() => onSort(field)}
                   style={{ padding: "0.15rem 0.35rem", fontSize: "0.85rem" }}
                 >
-                  {label}
+                  <StatAbbr abbr={label} />
                   {sortIndicator(sortBy === field, order)}
                 </button>
               </th>
             ))}
-            <th>G</th>
+            <th>
+              <StatAbbr abbr="G" />
+            </th>
             {showAdvanced && (
               <>
-                <th>ISOP</th>
-                <th>XR</th>
-                <th>BB/K</th>
-                <th>GO/AO</th>
-                <th>SLG</th>
+                <th>
+                  <StatAbbr abbr="ISOP" />
+                </th>
+                <th>
+                  <StatAbbr abbr="XR" />
+                </th>
+                <th>
+                  <StatAbbr abbr="BB/K" />
+                </th>
+                <th>
+                  <StatAbbr abbr="GO/AO" />
+                </th>
+                <th>
+                  <StatAbbr abbr="SLG" />
+                </th>
               </>
             )}
           </tr>
@@ -78,9 +92,7 @@ export function StatsTable({
             <tr key={row.id}>
               <td>{row.avg_rank ?? "-"}</td>
               <td>
-                <Link to={`/players/${encodeURIComponent(row.player_name)}`}>
-                  {row.player_name}
-                </Link>
+                <Link to={battingPlayerPath(row)}>{playerLabel(row)}</Link>
               </td>
               <td>{fmtAvg(row.avg)}</td>
               <td>{row.ab}</td>

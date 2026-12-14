@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException, status
 from sqlalchemy import Select, cast, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.types import Numeric
 
 from app.models.batting_stat import SAMSUNG_TEAM_NAME
@@ -16,6 +16,8 @@ from app.schemas.pitching import (
     PitchingTrendPoint,
     PitchingTrendsResponse,
 )
+from app.services.player_service import get_player_or_404, resolve_player_id
+from app.services.stat_read import pitching_stat_read, player_display_label
 
 LOWER_IS_BETTER = frozenset({"era", "whip", "era_rank", "bb9"})
 
@@ -36,8 +38,19 @@ SORTABLE_COLUMNS: dict[str, object] = {
 }
 
 
+def _team_filter(
+    stmt: Select[tuple[PitchingStat]],
+    team_name: str,
+) -> Select[tuple[PitchingStat]]:
+    return stmt.where(PitchingStat.team_name == team_name)
+
+
 def _samsung_filter(stmt: Select[tuple[PitchingStat]]) -> Select[tuple[PitchingStat]]:
-    return stmt.where(PitchingStat.team_name == SAMSUNG_TEAM_NAME)
+    return _team_filter(stmt, SAMSUNG_TEAM_NAME)
+
+
+def _with_player(stmt: Select[tuple[PitchingStat]]) -> Select[tuple[PitchingStat]]:
+    return stmt.options(joinedload(PitchingStat.player))
 
 
 def list_seasons(db: Session) -> PitchingSeasonListResponse:
@@ -58,7 +71,7 @@ def list_stats(
     min_ip: float = 0,
     limit: int = 100,
     offset: int = 0,
-) -> tuple[list[PitchingStat], int]:
+) -> tuple[list[PitchingStatRead], int]:
     column = SORTABLE_COLUMNS.get(sort_by)
     if column is None:
         raise HTTPException(
@@ -74,7 +87,7 @@ def list_stats(
         filters.append(PitchingStat.ip >= min_ip)
 
     total = db.execute(select(func.count()).where(*filters)).scalar_one()
-    stmt = select(PitchingStat).where(*filters)
+    stmt = _with_player(select(PitchingStat).where(*filters))
 
     if order is None:
         order = "asc" if sort_by in LOWER_IS_BETTER else "desc"
@@ -84,25 +97,33 @@ def list_stats(
     else:
         stmt = stmt.order_by(column.asc().nulls_last())
 
-    rows = db.execute(stmt.limit(limit).offset(offset)).scalars().all()
-    return list(rows), total
+    rows = db.execute(stmt.limit(limit).offset(offset)).unique().scalars().all()
+    return [pitching_stat_read(r) for r in rows], total
 
 
-def get_stat_by_id(db: Session, stat_id: int) -> PitchingStat:
+def get_stat_by_id(db: Session, stat_id: int) -> PitchingStatRead:
     stat = db.get(PitchingStat, stat_id)
     if stat is None or stat.team_name != SAMSUNG_TEAM_NAME:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="기록 없음")
-    return stat
+    player = get_player_or_404(db, stat.player_id)
+    return pitching_stat_read(stat, player)
 
 
-def get_player_stats(db: Session, player_name: str, year: int | None = None) -> list[PitchingStat]:
-    stmt = _samsung_filter(select(PitchingStat).where(PitchingStat.player_name == player_name))
+def get_player_stats(
+    db: Session,
+    player_identifier: str,
+    year: int | None = None,
+) -> list[PitchingStatRead]:
+    player_id = resolve_player_id(db, player_identifier, stat_kind="pitching")
+    stmt = _with_player(
+        _samsung_filter(select(PitchingStat).where(PitchingStat.player_id == player_id))
+    )
     if year is not None:
         stmt = stmt.where(PitchingStat.season_year == year)
-    rows = db.execute(stmt.order_by(PitchingStat.season_year.desc())).scalars().all()
+    rows = db.execute(stmt.order_by(PitchingStat.season_year.desc())).unique().scalars().all()
     if not rows:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="선수 기록 없음")
-    return list(rows)
+    return [pitching_stat_read(r) for r in rows]
 
 
 def leaderboard(
@@ -111,6 +132,7 @@ def leaderboard(
     metric: str = "era",
     min_ip: float = 0,
     limit: int = 10,
+    team_name: str = SAMSUNG_TEAM_NAME,
 ) -> PitchingLeaderboardResponse:
     column = SORTABLE_COLUMNS.get(metric)
     if column is None:
@@ -119,7 +141,12 @@ def leaderboard(
             detail=f"지원하지 않는 metric: {metric}",
         )
 
-    stmt = _samsung_filter(select(PitchingStat).where(PitchingStat.season_year == year))
+    stmt = _with_player(
+        _team_filter(
+            select(PitchingStat).where(PitchingStat.season_year == year),
+            team_name,
+        )
+    )
     if min_ip > 0:
         stmt = stmt.where(PitchingStat.ip >= min_ip)
 
@@ -128,16 +155,23 @@ def leaderboard(
     else:
         stmt = stmt.order_by(column.desc().nulls_last())
 
-    rows = db.execute(stmt.limit(limit)).scalars().all()
+    rows = db.execute(stmt.limit(limit)).unique().scalars().all()
     return PitchingLeaderboardResponse(
         season_year=year,
         metric=metric,
-        items=[PitchingStatRead.model_validate(r) for r in rows],
+        items=[pitching_stat_read(r) for r in rows],
     )
 
 
-def season_summary(db: Session, year: int) -> PitchingSummaryResponse:
-    stmt = _samsung_filter(select(PitchingStat).where(PitchingStat.season_year == year))
+def season_summary(
+    db: Session,
+    year: int,
+    team_name: str = SAMSUNG_TEAM_NAME,
+) -> PitchingSummaryResponse:
+    stmt = _team_filter(
+        select(PitchingStat).where(PitchingStat.season_year == year),
+        team_name,
+    )
     rows = db.execute(stmt).scalars().all()
     if not rows:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="시즌 데이터 없음")
@@ -157,6 +191,7 @@ def season_summary(db: Session, year: int) -> PitchingSummaryResponse:
 
     return PitchingSummaryResponse(
         season_year=year,
+        team_name=team_name,
         player_count=len(rows),
         team_ip=team_ip,
         team_so=team_so,
@@ -170,60 +205,74 @@ def season_summary(db: Session, year: int) -> PitchingSummaryResponse:
 def compare_players(
     db: Session,
     year: int,
-    player_names: list[str],
+    player_identifiers: list[str],
 ) -> PitchingCompareResponse:
-    if len(player_names) < 2 or len(player_names) > 5:
+    if len(player_identifiers) < 2 or len(player_identifiers) > 5:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="비교 선수는 2~5명이어야 합니다",
         )
 
-    stmt = _samsung_filter(
+    player_ids = [
+        resolve_player_id(db, ident, stat_kind="pitching") for ident in player_identifiers
+    ]
+
+    stmt = _with_player(
         select(PitchingStat).where(
             PitchingStat.season_year == year,
-            PitchingStat.player_name.in_(player_names),
+            PitchingStat.player_id.in_(player_ids),
         )
     )
-    rows = db.execute(stmt).scalars().all()
-    found_names = {r.player_name for r in rows}
-    missing = [n for n in player_names if n not in found_names]
+    rows = db.execute(stmt).unique().scalars().all()
+    found_ids = {r.player_id for r in rows}
+    missing = [
+        ident
+        for ident, pid in zip(player_identifiers, player_ids, strict=True)
+        if pid not in found_ids
+    ]
     if missing:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"해당 시즌 기록 없음: {', '.join(missing)}",
         )
 
-    best_by_name: dict[str, PitchingStat] = {}
+    best_by_id: dict[int, PitchingStat] = {}
     for row in rows:
-        prev = best_by_name.get(row.player_name)
+        prev = best_by_id.get(row.player_id)
         ip = row.ip or Decimal(0)
         prev_ip = (prev.ip or Decimal(0)) if prev else Decimal(0)
         if prev is None or ip > prev_ip:
-            best_by_name[row.player_name] = row
+            best_by_id[row.player_id] = row
 
-    rows_sorted = [best_by_name[name] for name in player_names]
+    rows_sorted = [best_by_id[pid] for pid in player_ids]
     return PitchingCompareResponse(
         season_year=year,
-        players=[PitchingStatRead.model_validate(r) for r in rows_sorted],
+        players=[pitching_stat_read(r) for r in rows_sorted],
     )
 
 
-def player_trends(db: Session, player_name: str) -> PitchingTrendsResponse:
-    rows = get_player_stats(db, player_name)
+def player_trends(db: Session, player_identifier: str) -> PitchingTrendsResponse:
+    player_id = resolve_player_id(db, player_identifier, stat_kind="pitching")
+    player = get_player_or_404(db, player_id)
+    rows = get_player_stats(db, str(player_id))
     trends: list[PitchingTrendPoint] = []
-    for row in sorted(rows, key=lambda r: r.season_year):
-        read = PitchingStatRead.model_validate(row)
+    for read in sorted(rows, key=lambda r: r.season_year):
         trends.append(
             PitchingTrendPoint(
-                season_year=row.season_year,
-                era=row.era,
-                whip=row.whip,
-                so=row.so,
-                ip=row.ip,
-                saves=row.saves,
-                holds=row.holds,
+                season_year=read.season_year,
+                era=read.era,
+                whip=read.whip,
+                so=read.so,
+                ip=read.ip,
+                saves=read.saves,
+                holds=read.holds,
                 k9=read.k9,
                 bb9=read.bb9,
             )
         )
-    return PitchingTrendsResponse(player_name=player_name, trends=trends)
+    return PitchingTrendsResponse(
+        player_id=player.id,
+        player_name=player.player_name,
+        display_name=player_display_label(player),
+        trends=trends,
+    )

@@ -1,7 +1,12 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-export function PlayerSearch() {
+interface PlayerSearchProps {
+  /** 예: `/batting/players`, `/pitching/players` */
+  playersBasePath?: string;
+}
+
+export function PlayerSearch({ playersBasePath = "/batting/players" }: PlayerSearchProps) {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
 
@@ -9,7 +14,10 @@ export function PlayerSearch() {
     e.preventDefault();
     const trimmed = q.trim();
     if (!trimmed) return;
-    navigate(`/players/${encodeURIComponent(trimmed)}`);
+    const path = /^\d+$/.test(trimmed)
+      ? `${playersBasePath}/${trimmed}`
+      : `${playersBasePath}/${encodeURIComponent(trimmed)}`;
+    navigate(path);
   }
 
   return (
@@ -20,7 +28,7 @@ export function PlayerSearch() {
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="예: 구자욱"
+          placeholder="예: 원태인"
         />
       </label>
       <button type="submit">이동</button>

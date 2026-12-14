@@ -9,7 +9,9 @@ class PitchingStatRead(BaseModel):
     id: int
     season_year: int
     era_rank: int | None = None
+    player_id: int
     player_name: str
+    display_name: str | None = None
     team_name: str
     era: Decimal | None = None
     games: int
@@ -78,6 +80,7 @@ class PitchingLeaderboardResponse(BaseModel):
 
 class PitchingSummaryResponse(BaseModel):
     season_year: int
+    team_name: str | None = None
     player_count: int
     team_ip: Decimal | None = Field(None, description="팀 이닝 합")
     team_so: int
@@ -105,5 +108,7 @@ class PitchingTrendPoint(BaseModel):
 
 
 class PitchingTrendsResponse(BaseModel):
+    player_id: int
     player_name: str
+    display_name: str | None = None
     trends: list[PitchingTrendPoint]

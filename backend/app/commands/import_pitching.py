@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import logging
 import sys
@@ -18,11 +19,11 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
-from app.models.batting_stat import SAMSUNG_TEAM_NAME
 from app.models.pitching_stat import PitchingStat
 from app.models.player import Player  # noqa: F401 — create_all에 players 테이블 등록
 from app.services.homonym_service import resolve_pitching
-from app.services.player_service import get_or_create_player
+from app.services.player_service import link_player_for_stat
+from app.services.team_service import is_importable_team, normalize_team_name
 from app.utils.innings import parse_innings_pitched
 
 logger = logging.getLogger(__name__)
@@ -120,8 +121,10 @@ def _row_to_model(row: dict[str, str]) -> PitchingStat | None:
         if field == "ip":
             continue
         raw = row.get(csv_key, "").strip()
-        if field in ("player_name", "team_name"):
+        if field == "player_name":
             data[field] = raw
+        elif field == "team_name":
+            data[field] = normalize_team_name(raw)
         elif field == "season_year":
             parsed = _parse_optional_int(raw)
             if parsed is None:
@@ -135,7 +138,8 @@ def _row_to_model(row: dict[str, str]) -> PitchingStat | None:
             data[field] = _parse_optional_decimal(raw)
 
     data["ip"] = parse_innings_pitched(ip_raw)
-    if data.get("team_name") != SAMSUNG_TEAM_NAME:
+    team = str(data.get("team_name", ""))
+    if not is_importable_team(team):
         return None
     if not data.get("player_name"):
         return None
@@ -175,7 +179,7 @@ def import_csv(path: Path, db_engine: Engine | None = None) -> int:
                     stat.season_year,
                     stat.era_rank,
                 )
-                player = get_or_create_player(
+                player = link_player_for_stat(
                     session,
                     stat.player_name,
                     stat.team_name,
@@ -209,8 +213,15 @@ def import_csv(path: Path, db_engine: Engine | None = None) -> int:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    parser = argparse.ArgumentParser(description="투수 CSV 적재")
+    parser.add_argument(
+        "path",
+        nargs="?",
+        help="CSV 경로 (생략 시 settings.pitching_csv_path)",
+    )
+    args = parser.parse_args()
     settings = get_settings()
-    path = Path(settings.pitching_csv_path)
+    path = Path(args.path or settings.pitching_csv_path)
     if not path.is_absolute():
         path = Path.cwd() / path
 

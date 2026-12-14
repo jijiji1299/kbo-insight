@@ -1,28 +1,46 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { fetchPlayerStats, fetchPlayerTrends } from "@/api/batting";
 import { MetricLineChart } from "@/components/charts/MetricLineChart";
+import { HomonymPicker } from "@/components/HomonymPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { StatAbbr } from "@/components/StatAbbr";
 import { fmtAvg, fmtRate, toNum } from "@/utils/format";
-
+import { battingAbbrWithName } from "@/utils/battingGlossary";
 export function PlayerPage() {
-  const { playerName = "" } = useParams<{ playerName: string }>();
-  const name = decodeURIComponent(playerName);
+  const { playerId = "" } = useParams<{ playerId: string }>();
+  const identifier = decodeURIComponent(playerId);
+  const navigate = useNavigate();
 
-  const statsState = useAsyncData(() => fetchPlayerStats(name), [name]);
-  const trendsState = useAsyncData(() => fetchPlayerTrends(name), [name]);
+  const statsState = useAsyncData(() => fetchPlayerStats(identifier), [identifier]);
+  const trendsState = useAsyncData(() => fetchPlayerTrends(identifier), [identifier]);
 
-  if (!name) return <EmptyState message="선수명이 없습니다." />;
+  const ambiguous = statsState.ambiguous ?? trendsState.ambiguous;
+
+  if (!identifier) return <EmptyState message="선수 정보가 없습니다." />;
+
+  const title =
+    trendsState.data?.display_name?.trim() ||
+    statsState.data?.[0]?.display_name?.trim() ||
+    trendsState.data?.player_name ||
+    statsState.data?.[0]?.player_name ||
+    identifier;
 
   return (
     <>
       <p>
-        <Link to="/">← 시즌 기록</Link>
+        <Link to="/batting">← 시즌 기록</Link>
       </p>
-      <h2 className="page-title">{name}</h2>
+      <h2 className="page-title">{title}</h2>
 
       {statsState.loading && <LoadingState />}
-      {statsState.error && <ErrorState message={statsState.error} />}
+      {ambiguous && (
+        <HomonymPicker
+          detail={ambiguous}
+          onPick={(c) => navigate(`/batting/players/${c.id}`, { replace: true })}
+        />
+      )}
+      {statsState.error && !ambiguous && <ErrorState message={statsState.error} />}
       {statsState.data && statsState.data.length === 0 && <EmptyState />}
 
       {statsState.data && statsState.data.length > 0 && (
@@ -31,15 +49,33 @@ export function PlayerPage() {
             <thead>
               <tr>
                 <th>시즌</th>
-                <th>AVG</th>
-                <th>G</th>
-                <th>AB</th>
-                <th>H</th>
-                <th>HR</th>
-                <th>RBI</th>
-                <th>GPA</th>
-                <th>ISOP</th>
-                <th>XR</th>
+                <th>
+                  <StatAbbr abbr="AVG" />
+                </th>
+                <th>
+                  <StatAbbr abbr="G" />
+                </th>
+                <th>
+                  <StatAbbr abbr="AB" />
+                </th>
+                <th>
+                  <StatAbbr abbr="H" />
+                </th>
+                <th>
+                  <StatAbbr abbr="HR" />
+                </th>
+                <th>
+                  <StatAbbr abbr="RBI" />
+                </th>
+                <th>
+                  <StatAbbr abbr="GPA" />
+                </th>
+                <th>
+                  <StatAbbr abbr="ISOP" />
+                </th>
+                <th>
+                  <StatAbbr abbr="XR" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -63,10 +99,11 @@ export function PlayerPage() {
       )}
 
       {trendsState.loading && <LoadingState label="트렌드 불러오는 중…" />}
-      {trendsState.error && <ErrorState message={trendsState.error} />}
+      {trendsState.error && !ambiguous && <ErrorState message={trendsState.error} />}
       {trendsState.data && trendsState.data.trends.length > 0 && (
         <MetricLineChart
           title="타율 · GPA · 홈런"
+          hint={`${battingAbbrWithName("AVG")}, ${battingAbbrWithName("GPA")}, ${battingAbbrWithName("HR")} — 시즌별 추이를 한눈에 비교합니다. 스케일이 달라 툴팁에서 실제 기록을 확인할 수 있습니다.`}
           data={trendsState.data.trends.map((t) => ({
             year: t.season_year,
             AVG: toNum(t.avg),

@@ -4,7 +4,9 @@ export interface PitchingStat {
   id: number;
   season_year: number;
   era_rank: number | null;
+  player_id: number;
   player_name: string;
+  display_name?: string | null;
   team_name: string;
   era: Numeric;
   games: number;
@@ -77,7 +79,9 @@ export interface PitchingTrendPoint {
 }
 
 export interface PitchingTrendsResponse {
+  player_id: number;
   player_name: string;
+  display_name?: string | null;
   trends: PitchingTrendPoint[];
 }
 

@@ -11,13 +11,13 @@ export function Layout() {
             대시보드
           </NavLink>
           <span className="layout__nav-divider">|</span>
-          <NavLink end to="/" className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink end to="/batting" className={({ isActive }) => (isActive ? "active" : "")}>
             타자
           </NavLink>
-          <NavLink to="/leaderboard" className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink to="/batting/leaderboard" className={({ isActive }) => (isActive ? "active" : "")}>
             타자 순위
           </NavLink>
-          <NavLink to="/compare" className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink to="/batting/compare" className={({ isActive }) => (isActive ? "active" : "")}>
             타자 비교
           </NavLink>
           <span className="layout__nav-divider">|</span>
@@ -29,6 +29,10 @@ export function Layout() {
           </NavLink>
           <NavLink to="/pitching/compare" className={({ isActive }) => (isActive ? "active" : "")}>
             투수 비교
+          </NavLink>
+          <span className="layout__nav-divider">|</span>
+          <NavLink to="/teams/compare" className={({ isActive }) => (isActive ? "active" : "")}>
+            구단 비교
           </NavLink>
         </nav>
       </header>

@@ -11,6 +11,7 @@ from app.schemas.pitching import (
     PitchingSummaryResponse,
     PitchingTrendsResponse,
 )
+from app.models.batting_stat import SAMSUNG_TEAM_NAME
 from app.services import pitching_service
 
 router = APIRouter(prefix="/api/pitching", tags=["pitching"])
@@ -31,37 +32,36 @@ def get_stats(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ) -> PitchingStatListResponse:
-    rows, total = pitching_service.list_stats(
+    items, total = pitching_service.list_stats(
         db, year, sort_by=sort_by, order=order, min_ip=min_ip, limit=limit, offset=offset
     )
     return PitchingStatListResponse(
         season_year=year,
         total=total,
-        items=[PitchingStatRead.model_validate(r) for r in rows],
+        items=items,
     )
 
 
 @router.get("/stats/{stat_id}", response_model=PitchingStatRead)
 def get_stat(stat_id: int, db: Session = Depends(get_db)) -> PitchingStatRead:
-    return PitchingStatRead.model_validate(pitching_service.get_stat_by_id(db, stat_id))
+    return pitching_service.get_stat_by_id(db, stat_id)
 
 
-@router.get("/players/{player_name}/stats", response_model=list[PitchingStatRead])
+@router.get("/players/{player_identifier}/stats", response_model=list[PitchingStatRead])
 def get_player_stats(
-    player_name: str,
+    player_identifier: str,
     year: int | None = None,
     db: Session = Depends(get_db),
 ) -> list[PitchingStatRead]:
-    rows = pitching_service.get_player_stats(db, player_name, year=year)
-    return [PitchingStatRead.model_validate(r) for r in rows]
+    return pitching_service.get_player_stats(db, player_identifier, year=year)
 
 
-@router.get("/players/{player_name}/trends", response_model=PitchingTrendsResponse)
+@router.get("/players/{player_identifier}/trends", response_model=PitchingTrendsResponse)
 def get_player_trends(
-    player_name: str,
+    player_identifier: str,
     db: Session = Depends(get_db),
 ) -> PitchingTrendsResponse:
-    return pitching_service.player_trends(db, player_name)
+    return pitching_service.player_trends(db, player_identifier)
 
 
 @router.get("/leaderboard", response_model=PitchingLeaderboardResponse)
@@ -70,16 +70,26 @@ def get_leaderboard(
     metric: str = Query("era"),
     min_ip: float = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=50),
+    team: str = Query(SAMSUNG_TEAM_NAME, description="팀명"),
     db: Session = Depends(get_db),
 ) -> PitchingLeaderboardResponse:
     return pitching_service.leaderboard(
-        db, year=year, metric=metric, min_ip=min_ip, limit=limit
+        db,
+        year=year,
+        metric=metric,
+        min_ip=min_ip,
+        limit=limit,
+        team_name=team,
     )
 
 
 @router.get("/summary", response_model=PitchingSummaryResponse)
-def get_summary(year: int, db: Session = Depends(get_db)) -> PitchingSummaryResponse:
-    return pitching_service.season_summary(db, year)
+def get_summary(
+    year: int,
+    team: str = Query(SAMSUNG_TEAM_NAME, description="팀명"),
+    db: Session = Depends(get_db),
+) -> PitchingSummaryResponse:
+    return pitching_service.season_summary(db, year, team_name=team)
 
 
 @router.get("/compare", response_model=PitchingCompareResponse)
@@ -89,4 +99,4 @@ def compare_stats(
     db: Session = Depends(get_db),
 ) -> PitchingCompareResponse:
     names = [p.strip() for p in players.split(",") if p.strip()]
-    return pitching_service.compare_players(db, year=year, player_names=names)
+    return pitching_service.compare_players(db, year=year, player_identifiers=names)

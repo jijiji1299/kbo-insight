@@ -72,4 +72,4 @@ def test_pitching_stats_split_by_rank(db_session: Session) -> None:
 
 def test_total_player_count(db_session: Session) -> None:
     total = db_session.execute(select(func.count()).select_from(Player)).scalar_one()
-    assert total == 92
+    assert total == 93

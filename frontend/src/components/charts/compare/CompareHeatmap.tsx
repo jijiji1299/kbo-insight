@@ -6,6 +6,7 @@ interface CompareHeatmapProps {
   playerNames: string[];
   metricLabels: string[];
   cells: NormalizedCell[];
+  rowHeaderLabel?: string;
 }
 
 function cellLookup(
@@ -31,6 +32,7 @@ export function CompareHeatmap({
   playerNames,
   metricLabels,
   cells,
+  rowHeaderLabel = "선수",
 }: CompareHeatmapProps) {
   return (
     <div className="chart-box">
@@ -40,7 +42,7 @@ export function CompareHeatmap({
         <table className="compare-heatmap">
           <thead>
             <tr>
-              <th>선수</th>
+              <th>{rowHeaderLabel}</th>
               {metricLabels.map((m) => (
                 <th key={m}>{m}</th>
               ))}

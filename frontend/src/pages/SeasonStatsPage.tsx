@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import type { SortByField } from "@/types/batting";
 import { fmtAvg, fmtRate } from "@/utils/format";
+import { battingAbbrWithName } from "@/utils/battingGlossary";
 
 export function SeasonStatsPage() {
   const seasonsState = useAsyncData(fetchSeasons, []);
@@ -58,6 +59,10 @@ export function SeasonStatsPage() {
   return (
     <>
       <h2 className="page-title">시즌 타자 기록</h2>
+      <p className="muted">
+        시즌별 타자 기록 목록입니다. {battingAbbrWithName("AB")} 필터·헤더 정렬·심화 지표로
+        표시 내용을 바꿀 수 있습니다.
+      </p>
       <PlayerSearch />
       <div className="toolbar">
         <SeasonSelect seasons={seasons} value={activeYear} onChange={(y) => { setYear(y); setPage(0); }} />

@@ -17,8 +17,10 @@
     "noFallthroughCasesInSwitch": true,
   "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
-    }
+      "@/*": ["src/*"],
+      "@glossary": ["../data/stat_glossary.json"]
+    },
+    "resolveJsonModule": true
   },
   "include": ["src"]
 }
